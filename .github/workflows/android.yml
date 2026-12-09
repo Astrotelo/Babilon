@@ -43,7 +43,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: capturas-${{ github.run_number }}
-          path: app/build/screenshots/
+          path: |
+            app/build/screenshots/
+            app/build/reports/tests/
           if-no-files-found: ignore
 
       - name: Guardar APK como artefacto

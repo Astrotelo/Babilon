@@ -30,6 +30,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowLooper
 
 /**
  * Renders screens to PNG files for a visual check; it asserts nothing.
@@ -70,8 +71,15 @@ class ScreenshotTest {
     }
 
     private fun shot(name: String, content: @Composable () -> Unit) {
+        // Room answers on background threads and some screens animate forever, so the clock is
+        // driven by hand instead of waiting for the UI to become idle.
+        compose.mainClock.autoAdvance = false
         compose.setContent { BabilonTheme { Surface { content() } } }
-        compose.waitForIdle()
+        repeat(20) {
+            Thread.sleep(50)
+            ShadowLooper.idleMainLooper()
+            compose.mainClock.advanceTimeBy(100)
+        }
         val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
         val dir = File("build/screenshots").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
