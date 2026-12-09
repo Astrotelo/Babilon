@@ -135,7 +135,8 @@ private fun PlayerContent(video: Video, repo: Repository, app: BabilonApp, modif
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val language = Language.fromCode(video.language) ?: Language.ENGLISH
-    val controller = remember { PlayerController() }
+    // Start at the saved position so the transcript highlights where you left off.
+    val controller = remember { PlayerController().apply { positionMs = video.lastPositionMs } }
 
     // null until the database answers; then Loaded(track or null).
     val loadedTrack by remember(video.id) { repo.subtitles(video.id).map { Loaded(it) } }.collectAsState(initial = null)

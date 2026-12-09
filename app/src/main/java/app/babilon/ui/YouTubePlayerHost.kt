@@ -24,7 +24,6 @@ class PlayerController {
     var player: YouTubePlayer? by mutableStateOf(null)
         internal set
     var positionMs by mutableLongStateOf(0L)
-        internal set
     var isPlaying by mutableStateOf(false)
         internal set
     var error by mutableStateOf<String?>(null)
