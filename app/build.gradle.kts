@@ -64,6 +64,7 @@ android {
             val screenshots = project.findProperty("screenshots") == "true"
             it.systemProperty("screenshots", screenshots.toString())
             if (!screenshots) it.exclude("**/ScreenshotTest*")
+            it.testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
         }
     }
 }
