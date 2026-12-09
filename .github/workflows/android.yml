@@ -34,9 +34,19 @@ jobs:
       - name: Compilar APK
         run: ./gradlew :app:assembleRelease :app:lintRelease --stacktrace
 
+      # Visual check of the screens (Robolectric). Maven Central sometimes refuses the
+      # download Robolectric needs, so this retries and never fails the build.
       - name: Capturas de pantalla
         continue-on-error: true
-        run: ./gradlew :app:testDebugUnitTest --tests 'app.babilon.ScreenshotTest' -Pscreenshots=true
+        run: |
+          for i in 1 2 3; do
+            ./gradlew :app:testDebugUnitTest --tests 'app.babilon.ScreenshotTest' -Pscreenshots=true && break
+            sleep 30
+          done
+          for f in app/build/screenshots/*.png; do
+            [ -f "$f" ] || continue
+            echo "BEGIN-PNG $(basename "$f")"; base64 -w0 "$f"; echo; echo "END-PNG"
+          done
 
       - name: Guardar capturas
         if: always()
