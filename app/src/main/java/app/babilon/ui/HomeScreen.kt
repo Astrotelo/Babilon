@@ -118,7 +118,9 @@ fun HomeScreen(onReview: () -> Unit, onOpenVideo: (String) -> Unit, onOpenVideos
             Text("Esta semana", style = MaterialTheme.typography.titleMedium)
             WeekSegments(days)
             Text(
-                "$days de $WEEKLY_GOAL_DAYS días · $phrases frases guardadas · $reviews repasos",
+                "$days de $WEEKLY_GOAL_DAYS días · " +
+                    (if (phrases == 1) "1 frase guardada" else "$phrases frases guardadas") + " · " +
+                    (if (reviews == 1) "1 repaso" else "$reviews repasos"),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
