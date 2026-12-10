@@ -49,6 +49,21 @@ class Repository(
         if (missing.isNotEmpty()) dao.upsertLanguageSettings(missing)
     }
 
+    /**
+     * Sequential learning: one new language in focus at a time (English is maintained separately).
+     * [language] null leaves no new language in focus.
+     */
+    suspend fun setFocusLanguage(language: Language?) {
+        val now = clock()
+        val changed = dao.languageSettings()
+            .filter { it.code != Language.ENGLISH.code }
+            .mapNotNull { s ->
+                val focus = s.code == language?.code
+                if (s.enabled != focus) s.copy(enabled = focus, updatedAt = now) else null
+            }
+        if (changed.isNotEmpty()) dao.upsertLanguageSettings(changed)
+    }
+
     suspend fun updateLanguage(settings: LanguageSettings) =
         dao.upsertLanguageSettings(listOf(settings.copy(updatedAt = clock())))
 

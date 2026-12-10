@@ -66,14 +66,17 @@ interface BabilonDao {
     @Upsert
     suspend fun upsertCards(items: List<Card>)
 
-    /** Cards in enabled languages, due before [now]; production cards only where enabled. */
+    /**
+     * Cards due before [now] in every language, including ones no longer in focus, so earlier
+     * languages keep being reviewed. Production cards only where enabled for the language.
+     */
     @Transaction
     @Query(
         """
         SELECT cards.* FROM cards
         JOIN phrases ON phrases.id = cards.phraseId
         JOIN language_settings ls ON ls.code = phrases.language
-        WHERE cards.deleted = 0 AND phrases.deleted = 0 AND ls.enabled = 1
+        WHERE cards.deleted = 0 AND phrases.deleted = 0
           AND (cards.direction = 0 OR ls.reverseCards = 1)
           AND cards.due <= :now
         ORDER BY cards.reps = 0, cards.due
@@ -86,7 +89,7 @@ interface BabilonDao {
         SELECT COUNT(*) FROM cards
         JOIN phrases ON phrases.id = cards.phraseId
         JOIN language_settings ls ON ls.code = phrases.language
-        WHERE cards.deleted = 0 AND phrases.deleted = 0 AND ls.enabled = 1
+        WHERE cards.deleted = 0 AND phrases.deleted = 0
           AND (cards.direction = 0 OR ls.reverseCards = 1)
           AND cards.due <= :now
         """

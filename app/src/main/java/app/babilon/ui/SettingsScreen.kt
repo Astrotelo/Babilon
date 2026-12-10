@@ -7,12 +7,16 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.RadioButton
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -99,33 +103,56 @@ fun SettingsScreen() {
         Column(Modifier.widthIn(max = 640.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text("Ajustes", style = MaterialTheme.typography.headlineMedium)
 
-            Section("Idiomas") {
+            val english = settings.firstOrNull { it.code == Language.ENGLISH.code }
+            val focus = settings.firstOrNull { it.enabled && it.code != Language.ENGLISH.code }
+
+            Section("Idioma en foco") {
                 Text(
-                    "Activa solo los que estés estudiando ahora. \"Decirlo\" añade tarjetas inversas: ves el español y lo dices en el idioma.",
+                    "Un idioma nuevo a la vez. Al cambiarlo, las frases del anterior se siguen repasando.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                    Spacer(Modifier.weight(1f))
-                    Text("Activo", style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(64.dp))
-                    Text("Decirlo", style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(64.dp))
-                }
-                Language.entries.forEach { language ->
-                    val s = settings.firstOrNull { it.code == language.code } ?: return@forEach
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(language.displayName, modifier = Modifier.weight(1f))
-                        Switch(
-                            checked = s.enabled,
-                            onCheckedChange = { scope.launch { repo.updateLanguage(s.copy(enabled = it)) } },
-                            modifier = Modifier.width(64.dp),
-                        )
-                        Switch(
-                            checked = s.reverseCards,
-                            enabled = s.enabled,
-                            onCheckedChange = { scope.launch { repo.updateLanguage(s.copy(reverseCards = it)) } },
-                            modifier = Modifier.width(64.dp),
-                        )
+                Column(Modifier.selectableGroup()) {
+                    Language.entries.filter { it != Language.ENGLISH }.forEach { language ->
+                        val selected = focus?.code == language.code
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                .selectable(selected = selected, role = Role.RadioButton) {
+                                    scope.launch { repo.setFocusLanguage(language) }
+                                },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = selected, onClick = null)
+                            Text(language.displayName, modifier = Modifier.padding(start = 12.dp))
+                        }
                     }
+                }
+                focus?.let { f ->
+                    val name = Language.fromCode(f.code)?.displayName.orEmpty()
+                    HorizontalDivider()
+                    SwitchRow(
+                        title = "Tarjetas \"Decirlo\" en ${name.lowercase()}",
+                        subtitle = "Ves el español y lo dices en el idioma. Mejor cuando ya entiendes lo básico.",
+                        checked = f.reverseCards,
+                        onChange = { scope.launch { repo.updateLanguage(f.copy(reverseCards = it)) } },
+                    )
+                }
+            }
+
+            english?.let { en ->
+                Section("Mantenimiento") {
+                    SwitchRow(
+                        title = "Inglés cada día",
+                        subtitle = "Aparece en \"Sesión de hoy\" junto al idioma en foco.",
+                        checked = en.enabled,
+                        onChange = { scope.launch { repo.updateLanguage(en.copy(enabled = it)) } },
+                    )
+                    SwitchRow(
+                        title = "Tarjetas \"Decirlo\" en inglés",
+                        subtitle = null,
+                        checked = en.reverseCards,
+                        onChange = { scope.launch { repo.updateLanguage(en.copy(reverseCards = it)) } },
+                    )
                 }
             }
 
@@ -144,7 +171,15 @@ fun SettingsScreen() {
                     },
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                sync.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                sync.error?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        "Si es la primera vez: hay que registrar la app en Google Cloud una sola vez. " +
+                            "Los pasos están en docs/configuracion-drive.md del repositorio. Mientras tanto, usa Exportar.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Button(onClick = { syncNow() }, enabled = !sync.running) {
                         Text(if (sync.connected) "Sincronizar ahora" else "Conectar Google Drive")
@@ -174,6 +209,21 @@ fun SettingsScreen() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+/** A whole-row switch: the row is the touch target and TalkBack reads the title with the state. */
+@Composable
+private fun SwitchRow(title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 

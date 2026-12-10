@@ -12,7 +12,10 @@ import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
@@ -60,6 +63,11 @@ fun BabilonRoot(sharedLink: String?, onSharedLinkHandled: () -> Unit) {
                                 onClick = { nav.goToTab(tab) },
                                 icon = { Icon(tab.icon, null) },
                                 label = { Text(tab.label) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                                    selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                                ),
                             )
                         }
                     }
@@ -75,6 +83,11 @@ fun BabilonRoot(sharedLink: String?, onSharedLinkHandled: () -> Unit) {
                                 onClick = { nav.goToTab(tab) },
                                 icon = { Icon(tab.icon, null) },
                                 label = { Text(tab.label) },
+                                colors = NavigationRailItemDefaults.colors(
+                                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                                    selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                                ),
                             )
                         }
                     }

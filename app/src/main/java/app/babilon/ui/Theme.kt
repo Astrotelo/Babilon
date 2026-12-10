@@ -11,7 +11,8 @@ import androidx.compose.ui.graphics.Color
 private val Lapis = Color(0xFF1D4E89)
 private val LapisDeep = Color(0xFF0E2A4D)
 private val LapisLight = Color(0xFFA9C7F0)
-private val Gold = Color(0xFFB8862B)
+// Dark enough for text on clay (≥ 4.5:1); the lighter golds are for fills only.
+private val Gold = Color(0xFF8A6416)
 private val GoldLight = Color(0xFFE9C46A)
 private val Clay = Color(0xFFFAF6EE)
 private val ClayDark = Color(0xFF14171C)

@@ -33,10 +33,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkAdd
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material3.FilterChip
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Replay
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -53,7 +54,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -108,15 +108,6 @@ fun PlayerScreen(videoId: String, onBack: () -> Unit) {
                 title = { Text(current?.title ?: "", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver") }
-                },
-                actions = {
-                    if (current != null) {
-                        val scope = rememberCoroutineScope()
-                        IconButton(onClick = { scope.launch { repo.setWatched(current, !current.watched) } }) {
-                            if (current.watched) Icon(Icons.Filled.CheckCircle, "Marcar como no visto", tint = MaterialTheme.colorScheme.secondary)
-                            else Icon(Icons.Outlined.CheckCircle, "Marcar como visto")
-                        }
-                    }
                 },
             )
         },
@@ -204,6 +195,8 @@ private fun PlayerContent(video: Video, repo: Repository, app: BabilonApp, modif
                 subtitleLabel = loadedTrack?.track?.let { (if (it.source == SubtitleTrack.SOURCE_FILE) "Archivo: " else "") + it.label },
                 followVideo = followVideo,
                 onFollowChange = { followVideo = it },
+                watched = video.watched,
+                onToggleWatched = { scope.launch { repo.setWatched(video, !video.watched) } },
                 onSaveMoment = {
                     val now = controller.positionMs
                     val cue = cues.getOrNull(activeIndex)
@@ -248,6 +241,14 @@ private fun PlayerContent(video: Video, repo: Repository, app: BabilonApp, modif
                 onClose = { selected = null },
                 modifier = m,
             )
+        } else if (loadedTrack?.track != null) {
+            Surface(m, color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.TouchApp, null, tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(12.dp))
+                    Text("Toca una línea para ver su traducción y guardarla.", style = MaterialTheme.typography.bodyMedium)
+                }
+            }
         }
     }
 
@@ -294,6 +295,8 @@ private fun ToolsRow(
     subtitleLabel: String?,
     followVideo: Boolean,
     onFollowChange: (Boolean) -> Unit,
+    watched: Boolean,
+    onToggleWatched: () -> Unit,
     onSaveMoment: () -> Unit,
     onLoadFile: () -> Unit,
     onRetry: () -> Unit,
@@ -308,15 +311,24 @@ private fun ToolsRow(
             Spacer(Modifier.width(6.dp))
             Text("Guardar este momento")
         }
+        Spacer(Modifier.width(8.dp))
+        FilterChip(
+            selected = followVideo,
+            onClick = { onFollowChange(!followVideo) },
+            label = { Text("Auto-desplazar") },
+            leadingIcon = if (followVideo) { { Icon(Icons.Filled.Check, null, Modifier.size(16.dp)) } } else null,
+        )
         Spacer(Modifier.weight(1f))
-        Text("Seguir", style = MaterialTheme.typography.labelMedium)
-        Switch(checked = followVideo, onCheckedChange = onFollowChange, modifier = Modifier.padding(start = 4.dp))
         Box {
             IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Más opciones") }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 subtitleLabel?.let {
                     DropdownMenuItem(text = { Text("Subtítulos: $it", style = MaterialTheme.typography.bodySmall) }, onClick = {}, enabled = false)
                 }
+                DropdownMenuItem(
+                    text = { Text(if (watched) "Marcar como no visto" else "Marcar como visto") },
+                    onClick = { menu = false; onToggleWatched() },
+                )
                 DropdownMenuItem(text = { Text("Cargar archivo de subtítulos") }, onClick = { menu = false; onLoadFile() })
                 DropdownMenuItem(text = { Text("Volver a buscar en YouTube") }, onClick = { menu = false; onRetry() })
             }
@@ -381,9 +393,9 @@ private fun Transcript(
             ) {
                 Text(
                     formatTime(cue.startMs),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.width(44.dp).padding(top = 3.dp),
+                    modifier = Modifier.width(52.dp).padding(top = 3.dp),
                 )
                 Text(
                     cue.text,

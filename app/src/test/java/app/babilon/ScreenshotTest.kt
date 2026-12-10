@@ -7,7 +7,6 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
 import app.babilon.data.Language
-import app.babilon.data.Phrase
 import app.babilon.data.SubtitleTrack
 import app.babilon.data.Video
 import app.babilon.subtitles.Cue
@@ -63,7 +62,10 @@ class ScreenshotTest {
                 Cue(134_000, 137_500, "E lei? Cosa mangia la mattina?"),
             )
             dao.upsertSubtitles(listOf(SubtitleTrack("1", SubtitleTrack.SOURCE_YOUTUBE, "Italiano", CueCodec.encode(cues), 1)))
-            dao.upsertPhrases(listOf(Phrase("p", "1", "aaaaaaaaaaa", "it", "Di solito prendo un cappuccino e un cornetto.", "Normalmente tomo un capuchino y un cruasán.", 128_000, 131_000, 1, 1)))
+            app.repository.savePhrase(
+                dao.video("1")!!, "Di solito prendo un cappuccino e un cornetto.",
+                "Normalmente tomo un capuchino y un cruasán.", 128_000, 131_000,
+            )
             app.repository.markActiveToday()
         }
     }
